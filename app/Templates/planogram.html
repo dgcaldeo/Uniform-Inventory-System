@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% macro bar(section, plan) %}
 <div class="shelf">
-  {% for i in section.items %}{% set q = plan.target[i.id|string] if plan else i.shelf_qty %}
+  {% for i in section.ordered_items %}{% set q = plan.target[i.id|string] if plan else i.shelf_qty %}
   <div class="slot" style="flex:{{ [q, 0.0001]|max }}"><b>{{ i.size }}</b>{{ q }} pcs</div>
   {% endfor %}
 </div>
 {% endmacro %}
 {% block content %}
-<h1>Planogram</h1><p class="sub">Pick a section, generate the best layout, restock the shelf, then confirm.</p>
+<div class="page-head"><h1>Planogram</h1></div><p class="sub">Pick a section, generate the best layout, restock the shelf, then confirm.</p>
 {% if section %}
 <div class="panel"><div class="form">
   <form method="get"><label>Section</label>
@@ -20,15 +20,15 @@
   <form method="post" action="{{ url_for('planogram.generate') }}">
     <input type="hidden" name="section_id" value="{{ section.id }}"><button class="btn solid">Generate planogram</button></form>
 </div></div>
-{% for i in section.items if i.low %}<div class="wf-alert">{{ i.size }} is low: {{ i.shelf_qty }} pcs on the shelf.</div>{% endfor %}
-<h2>Current shelf</h2>{{ bar(section, none) }}
+{% for i in section.ordered_items if i.low %}<div class="wf-alert">{{ i.size }} is low: {{ i.shelf_qty }} pcs on the shelf.</div>{% endfor %}
+<div class="sec-head">{% if section.image %}<img src="{{ url_for('static', filename=section.image) }}" alt="">{% endif %}<h2>Current shelf · {{ section.name }}</h2></div>{{ bar(section, none) }}
 <div class="cap">{{ section.shelf_total }} / {{ section.capacity }} pcs on the shelf</div>
 {% if plan %}
 <h2>Recommended layout</h2>{{ bar(section, plan) }}
 <div class="cap">Target: {{ plan.target.values()|sum }} / {{ section.capacity }} pcs</div>
 <div class="tablewrap"><table>
   <tr><th>Size</th><th>On shelf</th><th>Target</th><th>Move from stockroom</th><th>Stockroom</th></tr>
-  {% for i in section.items %}{% set t = plan.target[i.id|string] %}
+  {% for i in section.ordered_items %}{% set t = plan.target[i.id|string] %}
   <tr><td>{{ i.size }}</td><td>{{ i.shelf_qty }}</td><td>{{ t }}</td><td>{{ [t - i.shelf_qty, 0]|max }}</td><td>{{ i.stockroom_qty }}</td></tr>
   {% endfor %}
 </table></div>

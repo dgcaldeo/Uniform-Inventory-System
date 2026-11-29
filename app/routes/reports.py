@@ -53,10 +53,10 @@ def pdf():
     table_rows.append(["", "", "", "", "TOTAL", f"PHP {d['total_tax']:,.2f}", f"PHP {d['total_amount']:,.2f}"])
     table = Table(table_rows, repeatRows=1)
     table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#333333")), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0e6a2c")), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
         ("GRID", (0, 0), (-1, -1), 0.4, colors.grey), ("FONTSIZE", (0, 0), (-1, -1), 9),
         ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"), ("ALIGN", (3, 1), (-1, -1), "RIGHT")]))
-    doc.build([Paragraph("Uniform Shop Sales Report", styles["Title"]), Paragraph(d["label"], styles["Normal"]),
+    doc.build([Paragraph("CvSU Imus Uniform Shop Sales Report", styles["Title"]), Paragraph(d["label"], styles["Normal"]),
                Spacer(1, 12), table])
     buf.seek(0)
     return send_file(buf, mimetype="application/pdf", as_attachment=True,

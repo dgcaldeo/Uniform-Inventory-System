@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Sales Reports</h1><p class="sub">{{ label }}</p>
+<div class="page-head"><h1>Sales Reports</h1></div><p class="sub">{{ label }}</p>
 <div class="panel">
   <form class="form" method="get">
     <div><label>Period</label><select name="period"><option value="daily" {{ 'selected' if period == 'daily' }}>Daily</option><option value="weekly" {{ 'selected' if period == 'weekly' }}>Weekly (Mon–Sun)</option></select></div>

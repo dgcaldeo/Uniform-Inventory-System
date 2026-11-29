@@ -1,25 +1,99 @@
 {% extends "base.html" %}
+{% block title %}Delivery / Stockroom · CvSU Imus Uniform Shop{% endblock %}
+{% macro photo(s) %}
+  {% if s.image %}<img src="{{ url_for('static', filename=s.image) }}" alt="{{ s.name }}" loading="lazy">
+  {% else %}<span class="noimg">No photo yet</span>{% endif %}
+{% endmacro %}
 {% block content %}
-<h1>Delivery & Stockroom</h1><p class="sub">Record deliveries into the stockroom. Restocking moves them to the shelf.</p>
+<div class="page-head"><h1>Delivery &amp; Stockroom</h1>
+<p class="sub">Record deliveries into the stockroom. Restocking moves them to the shelf.</p></div>
+
 <div class="panel">
   <form class="form" method="post" action="{{ url_for('inventory.delivery') }}">
     <div><label>Item</label>
-      <select name="item_id" required>{% for i in items %}<option value="{{ i.id }}">{{ i.name }}</option>{% endfor %}</select></div>
+      <select name="item_id" required>
+        {% for s in sections %}<optgroup label="{{ s.name }}">
+          {% for i in s.ordered_items %}<option value="{{ i.id }}">{{ s.name }} — {{ i.size }}</option>{% endfor %}
+        </optgroup>{% endfor %}
+      </select></div>
     <div><label>Quantity received</label><input type="number" name="qty" min="1" required></div>
     <button class="btn solid">Add to stockroom</button>
   </form>
 </div>
+
+<div class="pgrid">
 {% for s in sections %}
-<h2>{{ s.name }} (shelf {{ s.shelf_total }} / {{ s.capacity }})</h2>
-<div class="tablewrap"><table>
-  <tr><th>Size</th><th>Stockroom</th><th>Shelf</th><th>Status</th></tr>
-  {% for i in s.items %}
-  <tr><td>{{ i.size }}</td><td>{{ i.stockroom_qty }}</td><td>{{ i.shelf_qty }}</td>
-    <td><span class="tag {{ 'low' if i.low }}">{{ 'LOW' if i.low else 'OK' }}</span></td></tr>
-  {% endfor %}
-</table></div>
+  <article class="pcard">
+    <div class="photo">{{ photo(s) }}
+      <form method="post" enctype="multipart/form-data" action="{{ url_for('inventory.change_photo', section_id=s.id) }}">
+        <label class="changephoto">Change photo
+          <input type="file" name="photo" accept="image/*" onchange="this.form.submit()"></label>
+      </form>
+    </div>
+    <div class="pcard-body">
+      <div class="pcard-head"><h3>{{ s.name }}</h3>
+        <span><span class="chip">Stockroom {{ s.stockroom_total }}</span> <span class="chip">Shelf {{ s.shelf_total }} / {{ s.capacity }}</span></span></div>
+    </div>
+    <div class="tablewrap"><table>
+      <tr><th>Size</th><th class="num">Price</th><th class="num">Stockroom</th><th class="num">Shelf</th><th>Status</th></tr>
+      {% for i in s.ordered_items %}
+      <tr><td><b>{{ i.size }}</b></td><td class="num">{{ i.price|peso }}</td><td class="num">{{ i.stockroom_qty }}</td><td class="num">{{ i.shelf_qty }}</td>
+        <td><span class="tag {{ 'low' if i.low }}">{{ 'LOW' if i.low else 'OK' }}</span></td></tr>
+      {% endfor %}
+    </table></div>
+    <div class="pcard-foot">
+      <form method="post" action="{{ url_for('inventory.remove_merchandise', section_id=s.id) }}"
+            onsubmit="return confirm('Remove {{ s.name|e }} from the shop?\n\nIt will be hidden from the stockroom, POS and planogram. Past sales and reports are kept, and you can restore it anytime.')">
+        <button class="btn danger sm" title="Stop selling this merchandise">Remove from shop</button>
+      </form>
+    </div>
+  </article>
 {% endfor %}
+</div>
+
+<details class="admin" id="admin" {{ 'open' if request.args.get('open') }}>
+  <summary>Admin: add new merchandise (new uniform)</summary>
+  <div class="admin-body">
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('inventory.add_merchandise') }}">
+      <div class="form">
+        <div><label>Merchandise name</label><input name="name" required placeholder="e.g. Necktie, PE Shorts" style="width:240px"></div>
+        <div><label>Photo (optional)</label><input type="file" name="photo" accept="image/png,image/jpeg,image/webp,image/gif"></div>
+        <div><label>Price per piece (₱)</label><input type="number" name="price" step="0.01" min="0" required></div>
+      </div>
+      <div style="margin-top:14px"><label>Sizes available</label>
+        <div class="sizes">{% for z in all_sizes %}<label><input type="checkbox" name="sizes" value="{{ z }}"> {{ z }}</label>{% endfor %}</div>
+        <div class="form" style="margin-top:10px"><div><label>Other sizes (comma-separated)</label><input name="other_sizes" placeholder="e.g. Free size" style="width:240px"></div></div>
+      </div>
+      <div class="grid2">
+        <div><label>Shelf capacity (pcs)</label><input type="number" name="capacity" value="120" min="1"></div>
+        <div><label>Min on shelf (each size)</label><input type="number" name="min_qty" value="3" min="0"></div>
+        <div><label>Max on shelf (each size)</label><input type="number" name="max_qty" value="25" min="1"></div>
+        <div><label>Starting stockroom qty (each size)</label><input type="number" name="stockroom_qty" value="0" min="0"></div>
+      </div>
+      <button class="btn solid">Add merchandise</button>
+      <p class="hint">Every size starts at the same price. You can set a different price per size afterwards on the Items &amp; Pricing tab.</p>
+    </form>
+  </div>
+</details>
+
+{% if removed %}
+<h2>Removed merchandise</h2>
+<div class="panel" style="padding-top:6px;padding-bottom:6px">
+  <p class="sub" style="margin:8px 0">No longer sold. Hidden from the POS, planogram and dashboard. Past sales stay in the reports.</p>
+  {% for s in removed %}
+  <div class="cartrow" style="align-items:center">
+    <span style="display:flex;align-items:center;gap:10px">
+      {% if s.image %}<img src="{{ url_for('static', filename=s.image) }}" alt="" style="height:38px;width:56px;object-fit:contain;background:var(--photo-bg);border:1px solid var(--line);border-radius:6px">{% endif %}
+      <b>{{ s.name }}</b></span>
+    <form method="post" action="{{ url_for('inventory.restore_merchandise', section_id=s.id) }}"><button class="btn sm">Restore</button></form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
 <h2>Recent deliveries</h2>
+<div class="panel" style="padding-top:6px;padding-bottom:6px">
 {% for d in deliveries %}<div class="cartrow"><span>{{ d.item.name }}</span><span>+{{ d.qty }} · {{ d.created_at.strftime('%b %d %H:%M') }}</span></div>
-{% else %}<p class="sub">No deliveries recorded yet.</p>{% endfor %}
+{% else %}<p class="sub" style="margin:10px 0">No deliveries recorded yet.</p>{% endfor %}
+</div>
 {% endblock %}

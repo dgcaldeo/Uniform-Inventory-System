@@ -9,14 +9,14 @@ bp = Blueprint("pos", __name__)
 @bp.route("/pos")
 def index():
     cart = session.get("cart", {})
-    return render_template("pos.html", sections=Section.query.order_by(Section.id).all(),
+    return render_template("pos.html", sections=Section.query.filter_by(active=True).order_by(Section.id).all(),
                            cart=build_cart(cart), in_cart=cart)
 
 
 @bp.route("/pos/add/<int:item_id>", methods=["POST"])
 def add(item_id):
     item, cart = db.session.get(Item, item_id), session.get("cart", {})
-    if item and cart.get(str(item_id), 0) < item.shelf_qty:
+    if item and item.section.active and cart.get(str(item_id), 0) < item.shelf_qty:
         cart[str(item_id)] = cart.get(str(item_id), 0) + 1
         session["cart"] = cart
     return redirect(url_for("pos.index"))

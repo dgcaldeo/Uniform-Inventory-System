@@ -38,3 +38,14 @@ app/
 - Planogram value score = units sold in the last 30 days + 1. Change `_items_for()` in `routes/planogram.py` to add margin or other factors.
 - Section capacity is editable on the Planogram tab. Lowering it below the current shelf count shows a warning.
 - PDF export uses ReportLab, so amounts print as "PHP" (its default font has no ₱ glyph).
+
+## Updates (green CvSU redesign)
+- New green and gold theme, with the CvSU logo at the top left of every page (`app/static/img/cvsu-logo.png`).
+- Every product now has all sizes from the posted price list: XS to 6XL. Slacks, jogging pants and the NSTP shirt stop at 5XL because the list has no 6XL price.
+- Boys Slacks and Girls Slacks are separate, and PE Jogging Pants and NSTP Shirt were added.
+- The Delivery / Stockroom tab shows a photo for each product. Use "Change photo" on a card to replace it.
+- Admin section on the Delivery / Stockroom tab: "Add new merchandise" creates a new product with a photo, sizes, price and starting stock.
+
+### Updating an existing database
+- Keep your data (sales history, stock): `flask --app run upgrade-catalog`. New sizes start at 0 stock.
+- Start fresh with demo data: `flask --app run init-db --reset`. This deletes everything.

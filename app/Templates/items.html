@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Items & Pricing</h1><p class="sub">Add items, change prices, and set the tax rate. Price changes apply to future sales only.</p>
+<div class="page-head"><h1>Items & Pricing</h1></div><p class="sub">Add items, change prices, and set the tax rate. Price changes apply to future sales only.</p>
 <div class="panel">
   <form class="form" method="post" action="{{ url_for('inventory.settings') }}">
     <div><label>Tax rate (%) added to each sale</label><input type="number" name="tax_rate" step="0.01" min="0" max="100" value="{{ tax_rate }}"></div>
@@ -23,14 +23,21 @@
   </form>
 </div>
 <h2>Edit prices and shelf limits</h2>
-<div class="tablewrap"><table>
-  <tr><th>Item</th><th>Price (₱)</th><th>Min</th><th>Max</th><th></th></tr>
-  {% for s in sections %}{% for i in s.items %}
-  <tr><td>{{ i.name }}<form id="f{{ i.id }}" method="post" action="{{ url_for('inventory.edit_item', item_id=i.id) }}"></form></td>
-    <td><input form="f{{ i.id }}" type="number" name="price" step="0.01" min="0" value="{{ i.price }}"></td>
-    <td><input form="f{{ i.id }}" type="number" name="min_qty" min="0" value="{{ i.min_qty }}"></td>
-    <td><input form="f{{ i.id }}" type="number" name="max_qty" min="1" value="{{ i.max_qty }}"></td>
-    <td><button form="f{{ i.id }}" class="btn">Save</button></td></tr>
-  {% endfor %}{% endfor %}
-</table></div>
+<div class="egrid">
+{% for s in sections %}
+  <section class="ecard">
+    <div class="ecard-head">{% if s.image %}<img src="{{ url_for('static', filename=s.image) }}" alt="" loading="lazy">{% endif %}<h3>{{ s.name }}</h3></div>
+    <div class="tablewrap"><table class="etable">
+      <tr><th>Size</th><th>Price (₱)</th><th>Min</th><th>Max</th><th></th></tr>
+      {% for i in s.ordered_items %}
+      <tr><td><b>{{ i.size }}</b><form id="f{{ i.id }}" method="post" action="{{ url_for('inventory.edit_item', item_id=i.id) }}"></form></td>
+        <td><input form="f{{ i.id }}" type="number" name="price" step="0.01" min="0" value="{{ i.price }}"></td>
+        <td><input form="f{{ i.id }}" type="number" name="min_qty" min="0" value="{{ i.min_qty }}"></td>
+        <td><input form="f{{ i.id }}" type="number" name="max_qty" min="1" value="{{ i.max_qty }}"></td>
+        <td><button form="f{{ i.id }}" class="btn sm">Save</button></td></tr>
+      {% endfor %}
+    </table></div>
+  </section>
+{% endfor %}
+</div>
 {% endblock %}

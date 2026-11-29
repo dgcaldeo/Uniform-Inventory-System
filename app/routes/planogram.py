@@ -23,7 +23,7 @@ def _items_for(section):
 
 @bp.route("/")
 def index():
-    sections = Section.query.order_by(Section.id).all()
+    sections = Section.query.filter_by(active=True).order_by(Section.id).all()
     section = db.session.get(Section, request.args.get("section", type=int) or (sections[0].id if sections else 0))
     plan = session.get("plan")
     if not section or not plan or plan["section"] != section.id:

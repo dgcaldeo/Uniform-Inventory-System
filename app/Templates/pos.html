@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>POS / Checkout</h1><p class="sub">Tap an item to add it. Sales deduct from the shelf.</p>
+<div class="page-head"><h1>POS / Checkout</h1></div><p class="sub">Tap an item to add it. Sales deduct from the shelf.</p>
 <div class="pos">
   <div class="left">
-    {% for s in sections %}<h2>{{ s.name }}</h2>
-    <div class="grid">{% for i in s.items %}
+    {% for s in sections %}<section class="pos-sec">
+    <div class="sec-head">{% if s.image %}<img src="{{ url_for('static', filename=s.image) }}" alt="" loading="lazy">{% endif %}<h2>{{ s.name }}</h2></div>
+    <div class="grid">{% for i in s.ordered_items %}
       <form method="post" action="{{ url_for('pos.add', item_id=i.id) }}">
-        <button {{ 'disabled' if in_cart.get(i.id|string, 0) >= i.shelf_qty }}><b>{{ i.size }}</b><br>{{ i.price|peso }}<br>Shelf: {{ i.shelf_qty }}</button>
+        <button {{ 'disabled' if in_cart.get(i.id|string, 0) >= i.shelf_qty }}><b>{{ i.size }}</b><br>{{ i.price|peso }}<br><small>Shelf: {{ i.shelf_qty }}</small></button>
       </form>{% endfor %}</div>
-    {% endfor %}
+    </section>{% endfor %}
   </div>
   <div class="right panel">
     <h2 style="margin-top:0">Current order</h2>

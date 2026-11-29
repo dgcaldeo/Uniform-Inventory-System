@@ -9,6 +9,16 @@ def money(x):
 
 DEFAULTS = {"tax_rate": "12", "low_stock_threshold": "8"}
 
+# Display order for sizes (anything not listed, e.g. "Free size", goes last).
+SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"]
+
+
+def size_rank(size):
+    try:
+        return SIZES.index(size.upper())
+    except ValueError:
+        return len(SIZES)
+
 
 class Setting(db.Model):
     key = db.Column(db.String(50), primary_key=True)
@@ -32,7 +42,18 @@ class Section(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(60), unique=True, nullable=False)
     capacity = db.Column(db.Integer, nullable=False, default=50)  # max pcs on shelf
+    image = db.Column(db.String(200))  # path inside /static, e.g. img/products/boys-polo.jpg
+    active = db.Column(db.Boolean, nullable=False, default=True, server_default="1")  # False = no longer sold
     items = db.relationship("Item", back_populates="section", order_by="Item.id")
+
+    @property
+    def ordered_items(self):
+        """Items sorted XS -> 6XL (new sizes added later still show in the right place)."""
+        return sorted(self.items, key=lambda i: (size_rank(i.size), i.id))
+
+    @property
+    def stockroom_total(self):
+        return sum(i.stockroom_qty for i in self.items)
 
     @property
     def shelf_total(self):

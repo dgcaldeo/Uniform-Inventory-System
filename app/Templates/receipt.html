@@ -2,7 +2,8 @@
 {% block title %}Receipt #{{ '%06d'|format(sale.id) }}{% endblock %}
 {% block content %}
 <div class="receipt">
-  <h1>Uniform Shop</h1>
+  <img class="logo" src="{{ url_for('static', filename='img/cvsu-logo.png') }}" alt="">
+  <h1>CvSU Imus Uniform Shop</h1>
   <div class="c">Receipt #{{ '%06d'|format(sale.id) }}<br>{{ sale.created_at.strftime('%B %d, %Y %I:%M %p') }}<br>Student: {{ sale.student_name }}</div>
   <table style="margin-top:12px">
     <tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr>
