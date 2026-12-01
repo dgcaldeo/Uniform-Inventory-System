@@ -46,7 +46,7 @@ def pdf():
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=landscape(A4), title=d["label"])
     styles = getSampleStyleSheet()
-    table_rows = [["Date / Time", "Student", "Item", "Qty", "Unit Price", "Tax", "Total"]]
+    table_rows = [["Date / Time", "Student", "Item", "Qty", "Unit Price", "IGP", "Total"]]
     for sale, it in d["rows"]:
         table_rows.append([f"{sale.created_at:%Y-%m-%d %H:%M}", sale.student_name, it.item_name, it.qty,
                            f"PHP {it.unit_price:,.2f}", f"PHP {it.tax_amount:,.2f}", f"PHP {it.line_total:,.2f}"])

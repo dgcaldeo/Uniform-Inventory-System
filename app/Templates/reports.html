@@ -11,11 +11,11 @@
 </div>
 <div class="row">
   <div class="card"><div class="label">Transactions</div><div class="val">{{ txns }}</div></div>
-  <div class="card"><div class="label">Total tax</div><div class="val">{{ total_tax|peso }}</div></div>
-  <div class="card"><div class="label">Total amount (incl. tax)</div><div class="val">{{ total_amount|peso }}</div></div>
+  <div class="card"><div class="label">Total IGP</div><div class="val">{{ total_tax|peso }}</div></div>
+  <div class="card"><div class="label">Total amount (incl. IGP)</div><div class="val">{{ total_amount|peso }}</div></div>
 </div>
 <div class="tablewrap"><table>
-  <tr><th>Date / time</th><th>Student</th><th>Item ordered</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Tax</th><th class="num">Total</th><th></th></tr>
+  <tr><th>Date / time</th><th>Student</th><th>Item ordered</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">IGP</th><th class="num">Total</th><th></th></tr>
   {% for sale, i in rows %}
   <tr><td>{{ sale.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ sale.student_name }}</td><td>{{ i.item_name }}</td>
     <td class="num">{{ i.qty }}</td><td class="num">{{ i.unit_price|peso }}</td><td class="num">{{ i.tax_amount|peso }}</td><td class="num">{{ i.line_total|peso }}</td>

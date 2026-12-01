@@ -12,7 +12,7 @@
     {% endfor %}
   </table>
   <div class="sumline"><span>Subtotal</span><span>{{ sale.subtotal|peso }}</span></div>
-  <div class="sumline"><span>Tax ({{ sale.tax_rate }}%)</span><span>{{ sale.tax_total|peso }}</span></div>
+  <div class="sumline"><span>IGP</span><span>{{ sale.tax_total|peso }}</span></div>
   <div class="sumline big"><span>Total</span><span>{{ sale.total|peso }}</span></div>
   <p class="c">Thank you!</p>
 </div>

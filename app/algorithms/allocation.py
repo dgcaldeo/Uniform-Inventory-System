@@ -10,7 +10,7 @@ def dp_allocate(items, capacity):
     base = sum(i["weight"] * i["min"] for i in items)
     if base > capacity:
         raise ValueError("Minimum quantities exceed the section capacity. Raise the capacity or lower the minimums.")
-    rem = capacity - base
+    rem = min(capacity - base, sum(i["weight"] * (i["max"] - i["min"]) for i in items))  # more room than items can fill is unused
     n = len(items)
     dp = [[0] * (rem + 1) for _ in range(n + 1)]
     pick = [[0] * (rem + 1) for _ in range(n + 1)]

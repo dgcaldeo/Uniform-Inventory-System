@@ -6,7 +6,7 @@
 </div>
 <div class="row">
   <div class="card"><div class="label">Transactions today</div><div class="val">{{ txn_count }}</div></div>
-  <div class="card gold"><div class="label">Revenue today (incl. tax)</div><div class="val">{{ revenue|peso }}</div></div>
+  <div class="card gold"><div class="label">Revenue today (incl. IGP)</div><div class="val">{{ revenue|peso }}</div></div>
   <div class="card {{ 'red' if low }}"><div class="label">Low-stock items</div><div class="val">{{ low|length }}</div></div>
 </div>
 <h2>Low-stock notifications</h2>

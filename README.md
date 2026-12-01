@@ -1,6 +1,6 @@
 # Uniform Shop: Planogram + POS (Flask)
 
-Shelf allocation (bounded knapsack DP) with stockroom, POS, receipts, tax, and daily/weekly reports.
+Shelf allocation (bounded knapsack DP) with stockroom, POS, receipts, per-item IGP, and daily/weekly reports.
 
 ## Setup
 ```bash
@@ -26,7 +26,7 @@ run.py  config.py  requirements.txt  .env.example
 app/
   __init__.py        app factory
   models.py          Section, Item, Delivery, Sale, SaleItem, Setting
-  services.py        cart totals + create_sale (tax, shelf deduction)
+  services.py        cart totals + create_sale (IGP, shelf deduction)
   seed.py            `init-db` command and starter data
   algorithms/allocation.py   dp_allocate, greedy_allocate, equal_split_allocate (pure Python, unit-testable)
   routes/            dashboard, inventory (stockroom, items, settings), planogram, pos (+receipt), reports (+PDF)
@@ -34,9 +34,9 @@ app/
 ```
 
 ## Notes
-- Tax is added on top of the item price (default 12%, editable on Items & Pricing). Confirm the rate with your client.
+- IGP is a peso amount per piece, set on each item (Items & Pricing tab) and added on top of the price. Old sales keep the tax they were charged.
 - Planogram value score = units sold in the last 30 days + 1. Change `_items_for()` in `routes/planogram.py` to add margin or other factors.
-- Section capacity is editable on the Planogram tab. Lowering it below the current shelf count shows a warning.
+- The Planogram tab is one pigeonhole cabinet for all items. Its total capacity and cubbies per row are editable, and Generate plans every item at once.
 - PDF export uses ReportLab, so amounts print as "PHP" (its default font has no ₱ glyph).
 
 ## Updates (green CvSU redesign)

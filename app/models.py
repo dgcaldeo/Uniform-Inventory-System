@@ -7,7 +7,7 @@ def money(x):
     return Decimal(x).quantize(Decimal("0.01"), ROUND_HALF_UP)
 
 
-DEFAULTS = {"tax_rate": "12", "low_stock_threshold": "8"}
+DEFAULTS = {"low_stock_threshold": "8", "cabinet_capacity": "0", "cabinet_cols": "10"}  # capacity 0 = sum of product capacities
 
 # Display order for sizes (anything not listed, e.g. "Free size", goes last).
 SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"]
@@ -60,6 +60,12 @@ class Section(db.Model):
         return sum(i.shelf_qty for i in self.items)
 
 
+def cabinet_capacity():
+    """Total pieces the whole cabinet holds (editable on the Planogram tab)."""
+    saved = int(get_setting("cabinet_capacity"))
+    return saved if saved > 0 else sum(s.capacity for s in Section.query.filter_by(active=True))
+
+
 class Item(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     section_id = db.Column(db.Integer, db.ForeignKey("section.id"), nullable=False)
@@ -69,6 +75,8 @@ class Item(db.Model):
     max_qty = db.Column(db.Integer, nullable=False, default=25)  # max pcs on shelf
     stockroom_qty = db.Column(db.Integer, nullable=False, default=0)
     shelf_qty = db.Column(db.Integer, nullable=False, default=0)
+    igp = db.Column(db.Numeric(10, 2), nullable=False, default=0, server_default="0")  # peso tax (IGP) added per piece sold
+    cab_pos = db.Column(db.Integer)  # cell in the pigeonhole cabinet (0 = top-left), set by drag and drop
     section = db.relationship("Section", back_populates="items")
 
     @property

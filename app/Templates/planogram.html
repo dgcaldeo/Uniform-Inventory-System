@@ -1,37 +1,47 @@
 {% extends "base.html" %}
-{% macro bar(section, plan) %}
-<div class="shelf">
-  {% for i in section.ordered_items %}{% set q = plan.target[i.id|string] if plan else i.shelf_qty %}
-  <div class="slot" style="flex:{{ [q, 0.0001]|max }}"><b>{{ i.size }}</b>{{ q }} pcs</div>
-  {% endfor %}
-</div>
-{% endmacro %}
 {% block content %}
-<div class="page-head"><h1>Planogram</h1></div><p class="sub">Pick a section, generate the best layout, restock the shelf, then confirm.</p>
-{% if section %}
+<div class="page-head"><h1>Planogram</h1></div>
+<p class="sub">One cabinet for every item. Drag a cubby to rearrange it, press Generate to plan the restock, then confirm once the shelf is refilled.</p>
 <div class="panel"><div class="form">
-  <form method="get"><label>Section</label>
-    <select name="section" onchange="this.form.submit()">{% for s in sections %}<option value="{{ s.id }}" {{ 'selected' if s.id == section.id }}>{{ s.name }}</option>{% endfor %}</select></form>
   <form class="form" method="post" action="{{ url_for('planogram.capacity') }}">
-    <input type="hidden" name="section_id" value="{{ section.id }}">
-    <div><label>Shelf capacity (pcs)</label><input type="number" name="capacity" min="1" value="{{ section.capacity }}"></div>
-    <button class="btn">Save capacity</button>
+    <div><label>Cabinet capacity (pcs)</label><input type="number" name="capacity" min="1" value="{{ cap }}"></div>
+    <div><label>Cubbies per row</label><input type="number" name="cols" min="2" max="20" value="{{ cols }}"></div>
+    <button class="btn">Save</button>
   </form>
-  <form method="post" action="{{ url_for('planogram.generate') }}">
-    <input type="hidden" name="section_id" value="{{ section.id }}"><button class="btn solid">Generate planogram</button></form>
+  <form method="post" action="{{ url_for('planogram.generate') }}"><button class="btn solid">Generate planogram</button></form>
+  <form method="post" action="{{ url_for('planogram.reset_layout') }}"><button class="btn" onclick="return confirm('Put every cubby back in its default place?')">Reset layout</button></form>
 </div></div>
-{% for i in section.ordered_items if i.low %}<div class="wf-alert">{{ i.size }} is low: {{ i.shelf_qty }} pcs on the shelf.</div>{% endfor %}
-<div class="sec-head">{% if section.image %}<img src="{{ url_for('static', filename=section.image) }}" alt="">{% endif %}<h2>Current shelf · {{ section.name }}</h2></div>{{ bar(section, none) }}
-<div class="cap">{{ section.shelf_total }} / {{ section.capacity }} pcs on the shelf</div>
+
+<div class="cap">{{ shelf_total }} / {{ cap }} pcs in the cabinet</div>
+<div class="legend">{% for s in sections %}<span style="--hue:{{ (s.id * 53) % 360 }}"><i></i>{{ s.name }}</span>{% endfor %}</div>
+
+<div class="cabinet" id="cabinet" style="--cols:{{ cols }}">
+{% for pos, it in cells %}
+  <div class="cell" data-pos="{{ pos }}">
+  {% if it %}
+    <div class="cubby {{ 'low' if it.low }}" draggable="true" data-id="{{ it.id }}" style="--hue:{{ (it.section_id * 53) % 360 }}"
+         title="{{ it.name }}: {{ it.shelf_qty }} on the shelf, {{ it.stockroom_qty }} in the stockroom">
+      <span class="cn">{{ it.section.name }}</span><b>{{ it.size }}</b>
+      <span class="cq">{{ it.shelf_qty }}</span>
+      <span class="cbar"><i style="width:{{ [100 * it.shelf_qty / (it.max_qty or 1), 100]|min }}%"></i></span>
+      {% if plan %}{% set t = target.get(it.id|string, it.shelf_qty) %}<span class="ct {{ 'up' if t > it.shelf_qty }}">→ {{ t }}</span>{% endif %}
+    </div>
+  {% endif %}
+  </div>
+{% endfor %}
+</div>
+<div class="cap">Drag a cubby onto another cell to move it. Dropping on a filled cell swaps the two. Red cubbies are below the low-stock threshold.</div>
+
 {% if plan %}
-<h2>Recommended layout</h2>{{ bar(section, plan) }}
-<div class="cap">Target: {{ plan.target.values()|sum }} / {{ section.capacity }} pcs</div>
+<h2>Restock list (stockroom → cabinet)</h2>
+{% if moves %}
 <div class="tablewrap"><table>
-  <tr><th>Size</th><th>On shelf</th><th>Target</th><th>Move from stockroom</th><th>Stockroom</th></tr>
-  {% for i in section.ordered_items %}{% set t = plan.target[i.id|string] %}
-  <tr><td>{{ i.size }}</td><td>{{ i.shelf_qty }}</td><td>{{ t }}</td><td>{{ [t - i.shelf_qty, 0]|max }}</td><td>{{ i.stockroom_qty }}</td></tr>
+  <tr><th>Item</th><th class="num">On shelf</th><th class="num">Target</th><th class="num">Move</th><th class="num">Stockroom</th></tr>
+  {% for it, t, mv in moves %}
+  <tr><td>{{ it.name }}</td><td class="num">{{ it.shelf_qty }}</td><td class="num">{{ t }}</td><td class="num"><b>+{{ mv }}</b></td><td class="num">{{ it.stockroom_qty }}</td></tr>
   {% endfor %}
 </table></div>
+{% else %}<p class="sub">Nothing needs to move. The cabinet already matches the recommended layout.</p>{% endif %}
 <h2>Algorithm comparison (total sales-score value)</h2>
 <div class="row">
   <div class="card"><div class="label">DP knapsack</div><div class="val">{{ plan.totals.dp }}</div></div>
@@ -39,10 +49,35 @@
   <div class="card"><div class="label">Equal split (manual)</div><div class="val">{{ plan.totals.equal }}</div></div>
   <div class="card"><div class="label">DP vs equal split</div><div class="val">{{ ((plan.totals.dp - plan.totals.equal) / plan.totals.equal * 100)|round(1) if plan.totals.equal else 0 }}%</div></div>
 </div>
-<form method="post" action="{{ url_for('planogram.confirm') }}">
-  <input type="hidden" name="section_id" value="{{ section.id }}">
-  <button class="btn solid">Confirm restock done</button>
-</form>
+<form method="post" action="{{ url_for('planogram.confirm') }}"><button class="btn solid">Confirm restock done</button></form>
 {% endif %}
-{% else %}<p class="sub">No sections yet. Add an item on the Items & Pricing tab.</p>{% endif %}
+
+<script>
+(function () {
+  var cab = document.getElementById('cabinet'), dragged = null, moveUrl = "{{ url_for('planogram.move') }}";
+  function clearOver() { cab.querySelectorAll('.cell.over').forEach(function (c) { c.classList.remove('over'); }); }
+  cab.addEventListener('dragstart', function (e) {
+    var c = e.target.closest('.cubby'); if (!c) return;
+    dragged = c; c.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.dataset.id);
+  });
+  cab.addEventListener('dragend', function () { if (dragged) dragged.classList.remove('dragging'); clearOver(); dragged = null; });
+  cab.addEventListener('dragover', function (e) {
+    var cell = e.target.closest('.cell'); if (!cell || !dragged) return;
+    e.preventDefault(); clearOver(); cell.classList.add('over');
+  });
+  cab.addEventListener('drop', function (e) {
+    var cell = e.target.closest('.cell'); if (!cell || !dragged) return;
+    e.preventDefault(); clearOver();
+    var from = dragged.parentNode, other = cell.querySelector('.cubby');
+    if (other === dragged) return;
+    if (other) from.appendChild(other);   // swap
+    cell.appendChild(dragged);
+    fetch(moveUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                     body: JSON.stringify({ item_id: Number(dragged.dataset.id), pos: Number(cell.dataset.pos) }) })
+      .then(function (r) { if (!r.ok) throw new Error('save failed'); })
+      .catch(function () { location.reload(); });
+  });
+})();
+</script>
 {% endblock %}

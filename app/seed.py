@@ -86,7 +86,6 @@ def register_cli(app):
                        "Use 'upgrade-catalog' to add the new sizes and products without losing data.")
             return
         sync_catalog(with_stock=True)
-        set_setting("tax_rate", 12)
         set_setting("low_stock_threshold", 8)
         db.session.commit()
         polo = {i.size: i for i in Section.query.filter_by(name="Boys Polo").one().items}
